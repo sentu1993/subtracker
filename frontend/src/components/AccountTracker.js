@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -115,7 +116,7 @@ export default function AccountTracker() {
           <Card key={a.id} className="border border-border rounded-sm shadow-none hover:border-[#FF6719]/50 transition-colors" data-testid={`account-card-${a.id}`}>
             <CardContent className="p-5">
               <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
+                <Link to={`/accounts/${a.id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer">
                   <img src={a.author_avatar} alt={a.author_name} className="h-10 w-10 rounded-full object-cover" />
                   <div>
                     <div className="flex items-center gap-2">
@@ -124,8 +125,8 @@ export default function AccountTracker() {
                     </div>
                     <span className="text-xs text-muted-foreground">{a.author_name}</span>
                   </div>
-                </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(a.id, a.name)} data-testid={`delete-account-${a.id}`}>
+                </Link>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={(e) => { e.preventDefault(); handleDelete(a.id, a.name); }} data-testid={`delete-account-${a.id}`}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

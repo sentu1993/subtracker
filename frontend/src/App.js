@@ -8,6 +8,7 @@ import CompetitorComparison from "@/components/CompetitorComparison";
 import GrowthAnalytics from "@/components/GrowthAnalytics";
 import ContentPerformance from "@/components/ContentPerformance";
 import Leaderboard from "@/components/Leaderboard";
+import AccountDetail from "@/components/AccountDetail";
 import { Toaster } from "@/components/ui/sonner";
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/accounts" element={<AccountTracker />} />
+                <Route path="/accounts/:id" element={<AccountDetail />} />
                 <Route path="/compare" element={<CompetitorComparison />} />
                 <Route path="/analytics" element={<GrowthAnalytics />} />
                 <Route path="/content" element={<ContentPerformance />} />

@@ -10,6 +10,8 @@ from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 from pydantic import BaseModel, Field, ConfigDict
 from pathlib import Path
+from scraper import scrape_substack, scrape_basic_info, normalize_url, extract_slug
+from analyzer import analyze_newsletter
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -43,6 +45,9 @@ class AccountCreate(BaseModel):
     category: str = "Business & Tech"
     subscriber_count: int = 0
     is_primary: bool = False
+
+class TrackRequest(BaseModel):
+    url: str
 
 # --- Helpers ---
 def gen_id():
@@ -172,10 +177,13 @@ async def seed_database():
 # --- Startup / Shutdown ---
 @app.on_event("startup")
 async def startup_event():
-    count = await db.accounts.count_documents({})
-    if count == 0:
-        await seed_database()
-        logger.info("Auto-seeded on startup")
+    # Create indexes
+    await db.accounts.create_index("id", unique=True)
+    await db.accounts.create_index("url")
+    await db.accounts.create_index("category")
+    await db.posts.create_index("account_id")
+    await db.insights.create_index("account_id", unique=True)
+    logger.info("Database indexes created")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
@@ -321,8 +329,208 @@ async def seed():
     return {"message": "Database seeded successfully"}
 
 @api_router.post("/scrape")
-async def scrape_substack(url: str = Query(...)):
+async def scrape_substack_endpoint(url: str = Query(...)):
     return {"status": "mock", "message": "Scraping hook placeholder. Connect real scraper for production.", "url": url}
+
+@api_router.post("/track")
+async def track_newsletter(body: TrackRequest):
+    """Main tracking endpoint: scrape URL, save, find competitors, AI analyze."""
+    url = body.url.strip()
+    if not url:
+        raise HTTPException(status_code=400, detail="URL is required")
+
+    base_url = normalize_url(url)
+
+    # Check if already tracked
+    existing = await db.accounts.find_one({"url": base_url}, {"_id": 0})
+    if existing:
+        # Return existing data + insights
+        insights = await db.insights.find_one({"account_id": existing["id"]}, {"_id": 0})
+        competitors = await db.accounts.find(
+            {"category": existing.get("category", ""), "id": {"$ne": existing["id"]}}, {"_id": 0}
+        ).to_list(20)
+        posts = await db.posts.find({"account_id": existing["id"]}, {"_id": 0}).sort("published_at", -1).to_list(25)
+        return {"account": existing, "competitors": competitors, "insights": insights, "posts": posts, "already_tracked": True}
+
+    # Step 1: Scrape the newsletter
+    logger.info(f"Scraping {url}...")
+    scrape_result = await scrape_substack(url)
+    if not scrape_result["success"]:
+        raise HTTPException(status_code=400, detail=scrape_result.get("error", "Failed to scrape the URL. Please check it's a valid Substack newsletter."))
+
+    pub = scrape_result["publication"]
+    metrics = scrape_result["metrics"]
+    slug = scrape_result["slug"]
+
+    # Create account
+    sub_count = pub.get("subscriber_count", 0)
+    paid_est = int(sub_count * 0.08) if sub_count > 0 else 0
+    account = {
+        "id": gen_id(), "name": pub.get("name", slug), "slug": slug,
+        "url": base_url, "author_name": pub.get("author_name", "Unknown"),
+        "author_avatar": pub.get("logo_url", AVATARS[random.randint(0, 3)]),
+        "cover_image": pub.get("cover_image", COVER_IMG),
+        "description": pub.get("description", ""),
+        "category": "Uncategorized",
+        "subscriber_count": sub_count, "free_subscribers": max(0, sub_count - paid_est),
+        "paid_subscribers": paid_est,
+        "monthly_revenue_estimate": round(paid_est * 5.0, 2),
+        "posts_per_month": metrics.get("posts_per_month", 8),
+        "avg_open_rate": 0, "avg_click_rate": 0,
+        "engagement_score": 0, "growth_rate": 0,
+        "avg_likes": metrics.get("avg_likes", 0),
+        "avg_comments": metrics.get("avg_comments", 0),
+        "paid_ratio": metrics.get("paid_ratio", 0),
+        "is_primary": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "growth_data": generate_growth_data(max(sub_count, 1000)),
+    }
+
+    await db.accounts.insert_one(account)
+    account.pop("_id", None)
+
+    # Step 2: Save posts
+    saved_posts = []
+    for p in scrape_result["posts"][:25]:
+        post_doc = {
+            "id": gen_id(), "account_id": account["id"], "account_name": account["name"],
+            "title": p.get("title", "Untitled"), "subtitle": p.get("subtitle", ""),
+            "url": p.get("canonical_url", ""),
+            "published_at": p.get("published_at", datetime.now(timezone.utc).isoformat()),
+            "likes": p.get("likes", 0), "comments": p.get("comments", 0), "shares": 0,
+            "open_rate": 0, "click_rate": 0,
+            "word_count": p.get("word_count", 0),
+            "reading_time": max(1, (p.get("word_count", 0) or 0) // 250),
+            "is_paid": p.get("is_paid", False),
+            "engagement_score": min(100, (p.get("likes", 0) + p.get("comments", 0) * 3) / max(1, sub_count / 10000)),
+        }
+        await db.posts.insert_one(post_doc)
+        post_doc.pop("_id", None)
+        saved_posts.append(post_doc)
+
+    # Step 3: Scrape recommendations as competitors
+    competitors = []
+    for rec in scrape_result["recommendations"][:5]:
+        try:
+            rec_url = rec.get("url", "")
+            if not rec_url:
+                continue
+            # Check if already exists
+            existing_comp = await db.accounts.find_one({"url": normalize_url(rec_url)}, {"_id": 0})
+            if existing_comp:
+                competitors.append(existing_comp)
+                continue
+            # Quick scrape
+            rec_result = await scrape_basic_info(rec_url)
+            if rec_result["success"]:
+                rec_pub = rec_result["publication"]
+                rec_metrics = rec_result["metrics"]
+                rec_sub = rec_pub.get("subscriber_count", 0)
+                rec_paid = int(rec_sub * 0.08)
+                comp_account = {
+                    "id": gen_id(), "name": rec_pub.get("name", rec.get("name", "")),
+                    "slug": rec_pub.get("slug", ""),
+                    "url": normalize_url(rec_url),
+                    "author_name": rec_pub.get("author_name", "Unknown"),
+                    "author_avatar": rec_pub.get("logo_url", AVATARS[random.randint(0, 3)]),
+                    "cover_image": rec_pub.get("cover_image", COVER_IMG),
+                    "description": rec_pub.get("description", ""),
+                    "category": "Uncategorized",
+                    "subscriber_count": rec_sub, "free_subscribers": max(0, rec_sub - rec_paid),
+                    "paid_subscribers": rec_paid,
+                    "monthly_revenue_estimate": round(rec_paid * 5.0, 2),
+                    "posts_per_month": rec_metrics.get("posts_per_month", 4),
+                    "avg_open_rate": 0, "avg_click_rate": 0,
+                    "engagement_score": 0, "growth_rate": 0,
+                    "avg_likes": rec_metrics.get("avg_likes", 0),
+                    "avg_comments": rec_metrics.get("avg_comments", 0),
+                    "paid_ratio": rec_metrics.get("paid_ratio", 0),
+                    "is_primary": False,
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "growth_data": generate_growth_data(max(rec_sub, 100)),
+                }
+                await db.accounts.insert_one(comp_account)
+                comp_account.pop("_id", None)
+                competitors.append(comp_account)
+                # Save their posts
+                for rp in rec_result.get("posts", [])[:10]:
+                    rp_doc = {
+                        "id": gen_id(), "account_id": comp_account["id"], "account_name": comp_account["name"],
+                        "title": rp.get("title", ""), "subtitle": rp.get("subtitle", ""),
+                        "url": rp.get("canonical_url", ""),
+                        "published_at": rp.get("published_at", datetime.now(timezone.utc).isoformat()),
+                        "likes": rp.get("likes", 0), "comments": rp.get("comments", 0), "shares": 0,
+                        "open_rate": 0, "click_rate": 0,
+                        "word_count": rp.get("word_count", 0),
+                        "reading_time": max(1, (rp.get("word_count", 0) or 0) // 250),
+                        "is_paid": rp.get("is_paid", False), "engagement_score": 0,
+                    }
+                    await db.posts.insert_one(rp_doc)
+        except Exception as e:
+            logger.warning(f"Failed to scrape recommendation {rec}: {e}")
+
+    # Step 4: AI Analysis
+    logger.info(f"Running AI analysis for {account['name']}...")
+    insights = await analyze_newsletter(account, scrape_result["posts"], competitors)
+
+    # Update account with AI-determined category and metrics
+    update_fields = {}
+    if insights.get("category") and insights["category"] != "General":
+        update_fields["category"] = insights["category"]
+        account["category"] = insights["category"]
+    if insights.get("engagement_score"):
+        update_fields["engagement_score"] = insights["engagement_score"]
+        account["engagement_score"] = insights["engagement_score"]
+    if insights.get("estimated_open_rate"):
+        update_fields["avg_open_rate"] = insights["estimated_open_rate"]
+        account["avg_open_rate"] = insights["estimated_open_rate"]
+    if insights.get("estimated_subscriber_count") and not sub_count:
+        update_fields["subscriber_count"] = insights["estimated_subscriber_count"]
+        account["subscriber_count"] = insights["estimated_subscriber_count"]
+    if insights.get("growth_potential"):
+        update_fields["growth_rate"] = round(insights["growth_potential"] / 15, 1)
+        account["growth_rate"] = update_fields["growth_rate"]
+
+    if update_fields:
+        await db.accounts.update_one({"id": account["id"]}, {"$set": update_fields})
+
+    # Update competitor categories to match
+    if insights.get("category"):
+        for comp in competitors:
+            if comp.get("category") == "Uncategorized":
+                await db.accounts.update_one({"id": comp["id"]}, {"$set": {"category": insights["category"]}})
+                comp["category"] = insights["category"]
+
+    # Save insights
+    insights_doc = {"account_id": account["id"], **insights, "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.insights.update_one(
+        {"account_id": account["id"]}, {"$set": insights_doc}, upsert=True
+    )
+
+    # Find top in category
+    if insights.get("category"):
+        all_in_cat = await db.accounts.find(
+            {"category": insights["category"]}, {"_id": 0}
+        ).sort("subscriber_count", -1).to_list(1)
+        if all_in_cat:
+            insights["top_in_category"] = {"name": all_in_cat[0]["name"], "subscriber_count": all_in_cat[0]["subscriber_count"]}
+
+    logger.info(f"Tracking complete for {account['name']}: {len(saved_posts)} posts, {len(competitors)} competitors")
+
+    return {
+        "account": account,
+        "competitors": competitors,
+        "insights": insights,
+        "posts": saved_posts[:10],
+        "already_tracked": False,
+    }
+
+@api_router.get("/accounts/{account_id}/insights")
+async def get_account_insights(account_id: str):
+    insights = await db.insights.find_one({"account_id": account_id}, {"_id": 0})
+    if not insights:
+        raise HTTPException(status_code=404, detail="No insights found. Track the newsletter first.")
+    return insights
 
 # Include router & CORS
 app.include_router(api_router)
