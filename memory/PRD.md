@@ -1,23 +1,17 @@
-# SubTracker - Enterprise Substack Analytics SaaS
-
-## Problem Statement
-Build an enterprise-grade SaaS that tracks Substack newsletters. Users paste any URL, app auto-scrapes real data, generates competitors every time, runs AI analysis, shows everything. No login required.
+# SubTracker - Substack Analytics SaaS
 
 ## Architecture
-- **Backend**: FastAPI + MongoDB + Real Web Scraping (httpx/BeautifulSoup) + AI (GPT-5.2)
-- **Frontend**: React 19 + Tailwind CSS + Shadcn/UI + Recharts
-- **Database**: MongoDB (accounts, posts, insights collections)
-- **Scraping**: Multi-strategy (Archive API → Custom domain fallback → RSS feed)
-- **AI**: GPT-5.2 via emergentintegrations for analysis + competitor suggestion
+- Session-based data isolation (X-Session-ID header, stored in localStorage)
+- Real scraping (httpx/BeautifulSoup) + AI analysis (GPT-5.2)
+- FastAPI + MongoDB + React 19 + Tailwind + Shadcn/UI + Recharts
 
-## What's Implemented (April 11, 2026)
-- Real Substack scraping with multi-strategy fallback (handles substack.com redirects, custom domains)
-- AI competitor discovery: every tracked newsletter gets 5+ competitors auto-generated via GPT-5.2
-- 7 pages: Dashboard (hero URL input), Accounts, Account Detail (AI insights), Compare, Analytics, Content, Leaderboard
-- Enterprise metrics: 164+ real posts, 23K+ likes, 3K+ comments scraped across newsletters
-- 100% test pass rate
+## Implemented (April 11, 2026)
+- Browser-session scoped data (nothing persists across resets)
+- Hard Reset button with confirmation dialog
+- Compare: AI suggestions shown but user manually adds by pasting URLs
+- Content: Primary account only with engagement timeline, word count distribution, content mix
+- Real scraping with multi-strategy fallback, AI competitor discovery
+- 7 pages: Dashboard, Accounts, Account Detail, Compare, Analytics, Content, Leaderboard
+- 100% test pass rate (backend + frontend + integration + session isolation)
 
-## Backlog
-### P1: Scheduled re-scraping, Export CSV/PDF, Bulk URL tracking
-### P2: Email alerts, Date range filtering, Audience overlap analysis
-### P3: Public shareable dashboards, API access, Browser extension
+## Backlog: Scheduled re-scraping, CSV export, Bulk tracking, Email alerts
