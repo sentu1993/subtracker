@@ -150,7 +150,7 @@ export default function Dashboard() {
         {!tracking && (
           <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground flex-wrap">
             <span>Try:</span>
-            {["platformer.news", "thehustle.co", "morningbrew.com", "lennysnewsletter.substack.com"].map((ex) => (
+            {["lennysnewsletter.substack.com", "shreyasjay.substack.com", "unchartedterritories.substack.com", "theprofile.substack.com"].map((ex) => (
               <button
                 key={ex}
                 onClick={() => setUrl(`https://${ex}`)}
@@ -226,7 +226,7 @@ export default function Dashboard() {
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
                       <span>{post.likes} likes</span>
-                      <Badge variant="secondary" className="rounded-sm text-xs">{(post.engagement_score || 0).toFixed(0)}</Badge>
+                      <Badge variant="secondary" className="rounded-sm text-xs">{typeof post.engagement_score === 'number' ? post.engagement_score.toFixed(0) : '0'}</Badge>
                     </div>
                   </div>
                 ))}
