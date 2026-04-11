@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, Query, HTTPException
+from fastapi import FastAPI, APIRouter, Query, HTTPException, Header, Depends
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -48,6 +48,12 @@ class AccountCreate(BaseModel):
 
 class TrackRequest(BaseModel):
     url: str
+
+# --- Session Dependency ---
+async def get_session(x_session_id: str = Header(default=None)):
+    if not x_session_id:
+        raise HTTPException(status_code=400, detail="X-Session-ID header required")
+    return x_session_id
 
 # --- Helpers ---
 def gen_id():
@@ -195,9 +201,9 @@ async def root():
     return {"message": "SubTracker API"}
 
 @api_router.get("/dashboard")
-async def get_dashboard():
-    accounts = await db.accounts.find({}, {"_id": 0}).to_list(1000)
-    posts = await db.posts.find({}, {"_id": 0}).sort("published_at", -1).to_list(10)
+async def get_dashboard(sid: str = Depends(get_session)):
+    accounts = await db.accounts.find({"session_id": sid}, {"_id": 0}).to_list(1000)
+    posts = await db.posts.find({"session_id": sid}, {"_id": 0}).sort("published_at", -1).to_list(10)
     if not accounts:
         return {"total_accounts": 0, "total_subscribers": 0, "avg_open_rate": 0, "avg_growth_rate": 0, "top_grower": None, "recent_posts": [], "accounts_summary": []}
 
@@ -221,8 +227,8 @@ async def get_dashboard():
     }
 
 @api_router.get("/accounts")
-async def get_accounts(category: Optional[str] = None):
-    query = {}
+async def get_accounts(sid: str = Depends(get_session), category: Optional[str] = None):
+    query = {"session_id": sid}
     if category:
         query["category"] = category
     accounts = await db.accounts.find(query, {"_id": 0}).to_list(1000)
@@ -250,27 +256,27 @@ async def create_account(body: AccountCreate):
     return account
 
 @api_router.get("/accounts/{account_id}")
-async def get_account(account_id: str):
-    account = await db.accounts.find_one({"id": account_id}, {"_id": 0})
+async def get_account(account_id: str, sid: str = Depends(get_session)):
+    account = await db.accounts.find_one({"id": account_id, "session_id": sid}, {"_id": 0})
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
     return account
 
 @api_router.delete("/accounts/{account_id}")
-async def delete_account(account_id: str):
-    result = await db.accounts.delete_one({"id": account_id})
-    await db.posts.delete_many({"account_id": account_id})
+async def delete_account(account_id: str, sid: str = Depends(get_session)):
+    result = await db.accounts.delete_one({"id": account_id, "session_id": sid})
+    await db.posts.delete_many({"account_id": account_id, "session_id": sid})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Account not found")
     return {"message": "Account deleted"}
 
 @api_router.get("/accounts/{account_id}/posts")
-async def get_account_posts(account_id: str):
-    return await db.posts.find({"account_id": account_id}, {"_id": 0}).sort("published_at", -1).to_list(100)
+async def get_account_posts(account_id: str, sid: str = Depends(get_session)):
+    return await db.posts.find({"account_id": account_id, "session_id": sid}, {"_id": 0}).sort("published_at", -1).to_list(100)
 
 @api_router.get("/accounts/{account_id}/analytics")
-async def get_account_analytics(account_id: str):
-    account = await db.accounts.find_one({"id": account_id}, {"_id": 0})
+async def get_account_analytics(account_id: str, sid: str = Depends(get_session)):
+    account = await db.accounts.find_one({"id": account_id, "session_id": sid}, {"_id": 0})
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
     return {
@@ -280,41 +286,34 @@ async def get_account_analytics(account_id: str):
     }
 
 @api_router.get("/accounts/{account_id}/competitors")
-async def get_competitors(account_id: str):
-    account = await db.accounts.find_one({"id": account_id}, {"_id": 0})
+async def get_competitors(account_id: str, sid: str = Depends(get_session)):
+    account = await db.accounts.find_one({"id": account_id, "session_id": sid}, {"_id": 0})
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
     competitors = await db.accounts.find(
-        {"category": account["category"], "id": {"$ne": account_id}}, {"_id": 0}
+        {"category": account["category"], "id": {"$ne": account_id}, "session_id": sid}, {"_id": 0}
     ).to_list(100)
     return {"account": account, "competitors": competitors}
 
 @api_router.get("/comparison")
-async def compare_accounts(ids: str = Query(..., description="Comma-separated account IDs")):
+async def compare_accounts(ids: str = Query(..., description="Comma-separated account IDs"), sid: str = Depends(get_session)):
     id_list = [i.strip() for i in ids.split(",") if i.strip()]
-    return await db.accounts.find({"id": {"$in": id_list}}, {"_id": 0}).to_list(100)
+    return await db.accounts.find({"id": {"$in": id_list}, "session_id": sid}, {"_id": 0}).to_list(100)
 
 @api_router.get("/leaderboard")
-async def get_leaderboard(
-    sort_by: str = Query("subscriber_count"),
-    order: str = Query("desc"),
-):
+async def get_leaderboard(sid: str = Depends(get_session), sort_by: str = Query("subscriber_count"), order: str = Query("desc")):
     valid = ["subscriber_count", "growth_rate", "avg_open_rate", "engagement_score", "paid_subscribers", "monthly_revenue_estimate"]
     if sort_by not in valid:
         sort_by = "subscriber_count"
     sort_order = -1 if order == "desc" else 1
-    accounts = await db.accounts.find({}, {"_id": 0}).sort(sort_by, sort_order).to_list(100)
+    accounts = await db.accounts.find({"session_id": sid}, {"_id": 0}).sort(sort_by, sort_order).to_list(100)
     for i, a in enumerate(accounts):
         a["rank"] = i + 1
     return accounts
 
 @api_router.get("/posts")
-async def get_all_posts(
-    account_id: Optional[str] = None,
-    sort_by: str = Query("published_at"),
-    order: str = Query("desc"),
-):
-    query = {}
+async def get_all_posts(sid: str = Depends(get_session), account_id: Optional[str] = None, sort_by: str = Query("published_at"), order: str = Query("desc")):
+    query = {"session_id": sid}
     if account_id:
         query["account_id"] = account_id
     valid = ["published_at", "likes", "comments", "open_rate", "engagement_score"]
@@ -333,7 +332,7 @@ async def scrape_substack_endpoint(url: str = Query(...)):
     return {"status": "mock", "message": "Scraping hook placeholder. Connect real scraper for production.", "url": url}
 
 @api_router.post("/track")
-async def track_newsletter(body: TrackRequest):
+async def track_newsletter(body: TrackRequest, sid: str = Depends(get_session)):
     """Main tracking endpoint: scrape URL, save, find competitors, AI analyze."""
     url = body.url.strip()
     if not url:
@@ -341,14 +340,14 @@ async def track_newsletter(body: TrackRequest):
 
     base_url = normalize_url(url)
 
-    # Check if already tracked
-    existing = await db.accounts.find_one({"url": base_url}, {"_id": 0})
+    # Check if already tracked in this session
+    existing = await db.accounts.find_one({"url": base_url, "session_id": sid}, {"_id": 0})
     if existing:
-        insights = await db.insights.find_one({"account_id": existing["id"]}, {"_id": 0})
+        insights = await db.insights.find_one({"account_id": existing["id"], "session_id": sid}, {"_id": 0})
         competitors = await db.accounts.find(
-            {"category": existing.get("category", ""), "id": {"$ne": existing["id"]}}, {"_id": 0}
+            {"category": existing.get("category", ""), "id": {"$ne": existing["id"]}, "session_id": sid}, {"_id": 0}
         ).to_list(20)
-        posts = await db.posts.find({"account_id": existing["id"]}, {"_id": 0}).sort("published_at", -1).to_list(25)
+        posts = await db.posts.find({"account_id": existing["id"], "session_id": sid}, {"_id": 0}).sort("published_at", -1).to_list(25)
         return {"account": existing, "competitors": competitors, "insights": insights, "posts": posts, "already_tracked": True}
 
     # Step 1: Scrape the newsletter
@@ -381,7 +380,8 @@ async def track_newsletter(body: TrackRequest):
         "avg_likes": metrics.get("avg_likes", 0),
         "avg_comments": metrics.get("avg_comments", 0),
         "paid_ratio": metrics.get("paid_ratio", 0),
-        "is_primary": False,
+        "is_primary": True,
+        "session_id": sid,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "growth_data": generate_growth_data(max(sub_count, 1000)),
     }
@@ -398,6 +398,7 @@ async def track_newsletter(body: TrackRequest):
             eng_score = min(100, (p.get("likes", 0) + p.get("comments", 0) * 2))
         post_doc = {
             "id": gen_id(), "account_id": account["id"], "account_name": account["name"],
+            "session_id": sid,
             "title": clean_name(p.get("title", "Untitled")), "subtitle": p.get("subtitle", ""),
             "url": p.get("canonical_url", ""),
             "published_at": p.get("published_at") or datetime.now(timezone.utc).isoformat(),
@@ -452,8 +453,8 @@ async def track_newsletter(body: TrackRequest):
             return
         seen_comp_urls.add(norm_url)
 
-        # Check if already in DB
-        existing_comp = await db.accounts.find_one({"url": norm_url}, {"_id": 0})
+        # Check if already in DB for this session
+        existing_comp = await db.accounts.find_one({"url": norm_url, "session_id": sid}, {"_id": 0})
         if existing_comp:
             competitors.append(existing_comp)
             return
@@ -485,6 +486,7 @@ async def track_newsletter(body: TrackRequest):
                 "avg_comments": rec_metrics.get("avg_comments", 0),
                 "paid_ratio": rec_metrics.get("paid_ratio", 0),
                 "is_primary": False,
+                "session_id": sid,
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "growth_data": generate_growth_data(max(rec_sub, 100)),
             }
@@ -525,8 +527,8 @@ async def track_newsletter(body: TrackRequest):
             await scrape_competitor(rec["url"], rec.get("name", ""))
 
     # Save insights
-    insights_doc = {"account_id": account["id"], **insights, "created_at": datetime.now(timezone.utc).isoformat()}
-    await db.insights.update_one({"account_id": account["id"]}, {"$set": insights_doc}, upsert=True)
+    insights_doc = {"account_id": account["id"], "session_id": sid, **insights, "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.insights.update_one({"account_id": account["id"], "session_id": sid}, {"$set": insights_doc}, upsert=True)
 
     # Find top in category
     if account.get("category") and account["category"] != "Uncategorized":
@@ -547,11 +549,21 @@ async def track_newsletter(body: TrackRequest):
     }
 
 @api_router.get("/accounts/{account_id}/insights")
-async def get_account_insights(account_id: str):
-    insights = await db.insights.find_one({"account_id": account_id}, {"_id": 0})
+async def get_account_insights(account_id: str, sid: str = Depends(get_session)):
+    insights = await db.insights.find_one({"account_id": account_id, "session_id": sid}, {"_id": 0})
     if not insights:
         raise HTTPException(status_code=404, detail="No insights found. Track the newsletter first.")
     return insights
+
+@api_router.delete("/reset")
+async def reset_all_data(sid: str = Depends(get_session)):
+    """Hard reset - delete all data for this browser session."""
+    r1 = await db.accounts.delete_many({"session_id": sid})
+    r2 = await db.posts.delete_many({"session_id": sid})
+    r3 = await db.insights.delete_many({"session_id": sid})
+    total = r1.deleted_count + r2.deleted_count + r3.deleted_count
+    logger.info(f"Reset session {sid[:8]}...: deleted {total} documents")
+    return {"message": "All data cleared", "deleted": total}
 
 # Include router & CORS
 app.include_router(api_router)

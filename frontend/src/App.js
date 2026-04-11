@@ -1,6 +1,7 @@
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
+import axios from "axios";
 import Sidebar from "@/components/Sidebar";
 import Dashboard from "@/components/Dashboard";
 import AccountTracker from "@/components/AccountTracker";
@@ -10,6 +11,17 @@ import ContentPerformance from "@/components/ContentPerformance";
 import Leaderboard from "@/components/Leaderboard";
 import AccountDetail from "@/components/AccountDetail";
 import { Toaster } from "@/components/ui/sonner";
+
+// Session management - each browser gets unique data
+const getSessionId = () => {
+  let sid = localStorage.getItem("subtracker_session");
+  if (!sid) {
+    sid = crypto.randomUUID();
+    localStorage.setItem("subtracker_session", sid);
+  }
+  return sid;
+};
+axios.defaults.headers.common["X-Session-ID"] = getSessionId();
 
 function App() {
   return (
