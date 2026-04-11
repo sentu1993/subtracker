@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { LayoutDashboard, Users, GitCompareArrows, TrendingUp, FileText, Trophy, Menu, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 
 const LOGO_URL = "https://static.prod-images.emergentagent.com/jobs/29ea7212-7619-4f90-a47f-771c1f12b47f/images/4c62b70a7d5b4ef0d67c7219b1a937474ac29df7ea1347d6c9451b4c1d3a98fe.png";
@@ -16,7 +17,7 @@ const navItems = [
   { path: "/leaderboard", label: "Leaderboard", icon: Trophy },
 ];
 
-function SidebarContent() {
+function SidebarContent({ onNavClick }) {
   const { theme, setTheme } = useTheme();
 
   return (
@@ -32,6 +33,7 @@ function SidebarContent() {
             key={item.path}
             to={item.path}
             end={item.path === "/"}
+            onClick={onNavClick}
             data-testid={`nav-${item.label.toLowerCase()}`}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${
@@ -63,6 +65,8 @@ function SidebarContent() {
 }
 
 export default function Sidebar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
     <>
       <aside
@@ -73,14 +77,15 @@ export default function Sidebar() {
       </aside>
 
       <div className="md:hidden fixed top-0 inset-x-0 h-14 border-b border-border bg-card flex items-center px-4 z-40">
-        <Sheet>
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" data-testid="mobile-menu-btn">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0">
-            <SidebarContent />
+          <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <SidebarContent onNavClick={() => setMobileOpen(false)} />
           </SheetContent>
         </Sheet>
         <img src={LOGO_URL} alt="SubTracker" className="h-6 w-6 ml-3" />
