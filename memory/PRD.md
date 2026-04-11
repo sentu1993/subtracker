@@ -1,77 +1,53 @@
 # SubTracker - Substack Analytics & Competitor Tracker
 
-## Original Problem Statement
-Build an app that tracks substack accounts, show their substack competitors, other comparison, analytics etc and everything.
+## Problem Statement
+Build a functional Substack tracking app where users paste a URL, and it automatically scrapes real data, finds competitors, analyzes with AI, and shows everything — designed as a commercial product with no login.
 
 ## Architecture
-- **Backend**: FastAPI + MongoDB (Motor async driver)
+- **Backend**: FastAPI + MongoDB + Real Web Scraping (httpx + BeautifulSoup) + AI (OpenAI GPT-5.2 via emergentintegrations)
 - **Frontend**: React 19 + Tailwind CSS + Shadcn/UI + Recharts
-- **Database**: MongoDB with 2 collections: `accounts`, `posts`
-- **Design**: Swiss High-Contrast (Archetype 4), Chivo font, #FF6719 orange primary
-- **Theme**: Dark/Light switchable via next-themes
-
-## User Personas
-- Newsletter creators wanting to track their Substack performance
-- Content analysts comparing newsletter metrics
-- Growth marketers analyzing competitor newsletters
-
-## Core Requirements
-- No authentication (single-user dashboard)
-- Auto-seed with 8 real newsletter examples (The Hustle as primary)
-- Dark/Light theme toggle
-- Mock data now with scraping hooks for later
+- **Database**: MongoDB (accounts, posts, insights collections)
+- **Design**: Swiss High-Contrast, Chivo font, #FF6719 orange, dark/light toggle
 
 ## What's Been Implemented (April 11, 2026)
 
-### Backend API Endpoints
-- GET /api/dashboard - Overview stats (KPIs, growth data, recent posts)
-- GET /api/accounts - List all tracked accounts
-- POST /api/accounts - Add new account
-- GET /api/accounts/{id} - Account detail
-- DELETE /api/accounts/{id} - Remove account
-- GET /api/accounts/{id}/posts - Posts for account
-- GET /api/accounts/{id}/analytics - Growth analytics
-- GET /api/accounts/{id}/competitors - Competitors (same category)
-- GET /api/comparison?ids= - Compare selected accounts
-- GET /api/leaderboard?sort_by=&order= - Ranked leaderboard
-- GET /api/posts - All posts with filters/sorting
-- POST /api/seed - Re-seed database
-- POST /api/scrape - Mock scraper hook
+### Core Flow
+1. User pastes Substack URL → Track Newsletter
+2. Backend scrapes real newsletter data (name, author, subscribers, posts, engagement)
+3. Auto-discovers competitors from Substack recommendations
+4. GPT-5.2 AI analyzes: categorization, engagement score, strengths/weaknesses, growth opportunities, competitor suggestions
+5. Results shown on detail page with insights, posts, competitor comparison, charts
 
-### Frontend Pages
-1. **Dashboard** - KPI cards, growth chart (multi-line), recent posts
-2. **Accounts** - Card grid, add/delete, search, category filter
-3. **Compare** - Side-by-side bar charts, radar chart, comparison table
-4. **Analytics** - Area/line charts, account selection, growth summary
-5. **Content** - Posts table, engagement sorting, top performer card
-6. **Leaderboard** - Ranked table, sortable by 6 metrics, progress bars
+### Backend
+- Real Substack scraper (scraper.py): HTML parsing + /api/v1/archive API, recommendation extraction
+- AI analyzer (analyzer.py): GPT-5.2 structured analysis via emergentintegrations
+- 15 API endpoints including POST /api/track (main tracking flow)
+- Auto competitor scraping from recommendations
 
-### Pre-loaded Newsletters
-The Hustle, Morning Brew, Lenny's Newsletter, Stratechery, Not Boring, The Generalist, Milk Road, The Profile
+### Frontend (6 pages)
+1. Dashboard - Hero URL input, KPIs, growth charts, recent posts
+2. Accounts - Card grid with search/filter, links to detail pages
+3. Account Detail - Full analytics with AI insights, posts, competitors, charts tabs
+4. Compare - Side-by-side charts (bar, radar), comparison tables
+5. Analytics - Area/line growth charts, account toggles
+6. Content Performance - Posts table with sorting/filtering
+7. Leaderboard - Sortable rankings table
 
-## Prioritized Backlog
-### P0 (Critical)
-- None remaining
+### Testing: 100% pass (backend + frontend + integration)
 
-### P1 (High)
-- Real Substack web scraping integration (BeautifulSoup)
-- Account detail page with full analytics
+## Backlog
+### P1
+- Scheduled re-scraping (auto-refresh data weekly)
 - Export data to CSV/PDF
+- Track subscriber growth over time (historical snapshots)
 
-### P2 (Medium)
-- Email alerts for growth milestones
-- Historical data snapshots
+### P2
+- Email alerts for milestones
 - Custom date range filtering
-- Audience overlap analysis
+- Audience overlap analysis between newsletters
+- Bulk track (paste multiple URLs)
 
-### P3 (Low)
-- AI-powered insights and recommendations
-- RSS feed integration
-- Public sharing of dashboards
-- Embed widgets for external sites
-
-## Next Tasks
-1. Implement real web scraping for Substack accounts
-2. Add account detail page with deep analytics
-3. Add date range picker for chart filtering
-4. Export functionality (CSV/PDF)
+### P3
+- Public shareable dashboard links
+- API for external integrations
+- Browser extension for one-click tracking
