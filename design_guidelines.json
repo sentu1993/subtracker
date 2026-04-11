@@ -1,0 +1,122 @@
+{
+  "theme": "Dark/Light Switchable",
+  "archetype": "Archetype 4 (Swiss & High-Contrast)",
+  "colors": {
+    "light": {
+      "background": "#F2F2F2",
+      "surface": "#FFFFFF",
+      "border": "#E5E5E5",
+      "text_primary": "#0A0A0A",
+      "text_secondary": "#525252",
+      "primary": "#FF6719",
+      "primary_hover": "#E55B14",
+      "accent": "#002FA7",
+      "chart_colors": [
+        "#FF6719",
+        "#002FA7",
+        "#FF3B30",
+        "#0A0A0A",
+        "#A3A3A3"
+      ]
+    },
+    "dark": {
+      "background": "#0A0A0B",
+      "surface": "#121213",
+      "border": "#262626",
+      "text_primary": "#FFFFFF",
+      "text_secondary": "#A3A3A3",
+      "primary": "#FF6719",
+      "primary_hover": "#FF8542",
+      "accent": "#0055FF",
+      "chart_colors": [
+        "#FF6719",
+        "#0055FF",
+        "#FF453A",
+        "#FFFFFF",
+        "#737373"
+      ]
+    }
+  },
+  "typography": {
+    "font_family": "Chivo",
+    "weights": {
+      "light": 300,
+      "regular": 400,
+      "bold": 700,
+      "black": 900
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl font-black tracking-tighter",
+      "h2": "text-2xl sm:text-3xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-bold tracking-tight",
+      "h4": "text-lg sm:text-xl font-bold",
+      "body": "text-base font-regular leading-relaxed",
+      "label": "text-xs font-bold uppercase tracking-[0.2em]"
+    }
+  },
+  "spacing_and_layout": {
+    "grid_mode": "Control Room",
+    "container_padding": "p-6 md:p-8",
+    "widget_gaps": "gap-4 md:gap-6",
+    "card_style": "flat background, 1px subtle border, no shadow by default, 0px or 4px max border-radius for technical look",
+    "alignment": "Left-align all dense content and tabular data. Top-left focus."
+  },
+  "components_strategy": {
+    "Cards": "Use purely for structure. border border-border bg-surface. No rounded corners. Add hover:border-primary/50 transition-colors for interactive cards.",
+    "Navigation": "Sticky left sidebar on desktop (w-64), top/hamburger nav on mobile.",
+    "Tables": "Use Grid Borders pattern. Expose the skeleton. border-collapse with border-b and border-r on items.",
+    "Charts": "Use Recharts. Ensure tooltips use solid background with 1px border. No grid lines on background of chart, just pure data lines/bars.",
+    "Buttons": "Sharp corners. High contrast. Primary CTA uses #FF6719. Other buttons use clear borders and transparent backgrounds."
+  },
+  "image_urls": [
+    {
+      "category": "app_logo",
+      "url": "https://static.prod-images.emergentagent.com/jobs/29ea7212-7619-4f90-a47f-771c1f12b47f/images/4c62b70a7d5b4ef0d67c7219b1a937474ac29df7ea1347d6c9451b4c1d3a98fe.png",
+      "description": "App logo - Minimal geometric S in orange"
+    },
+    {
+      "category": "newsletter_cover",
+      "url": "https://static.prod-images.emergentagent.com/jobs/29ea7212-7619-4f90-a47f-771c1f12b47f/images/17d9f871f11b4e65ebab923533bfcb3ecb791a947c6860e894847249118d6488.png",
+      "description": "Placeholder for newsletter cover art (Dark)"
+    },
+    {
+      "category": "newsletter_cover",
+      "url": "https://static.prod-images.emergentagent.com/jobs/29ea7212-7619-4f90-a47f-771c1f12b47f/images/ae7c69609f1630ef03a831840f482d050030e3bd27d6068f5516b76facfb2797.png",
+      "description": "Placeholder for newsletter cover art (Light)"
+    },
+    {
+      "category": "user_avatar",
+      "url": "https://images.unsplash.com/photo-1655249481446-25d575f1c054?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwzfHxwcm9mZXNzaW9uYWwlMjBoZWFkc2hvdCUyMHByb2ZpbGV8ZW58MHx8fHwxNzc1ODk1ODQwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Avatar 1"
+    },
+    {
+      "category": "user_avatar",
+      "url": "https://images.unsplash.com/photo-1652471943570-f3590a4e52ed?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHw0fHxwcm9mZXNzaW9uYWwlMjBoZWFkc2hvdCUyMHByb2ZpbGV8ZW58MHx8fHwxNzc1ODk1ODQwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Avatar 2"
+    },
+    {
+      "category": "user_avatar",
+      "url": "https://images.unsplash.com/flagged/photo-1579967353707-713ede7a3bba?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBoZWFkc2hvdCUyMHByb2ZpbGV8ZW58MHx8fHwxNzc1ODk1ODQwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Avatar 3"
+    },
+    {
+      "category": "user_avatar",
+      "url": "https://images.unsplash.com/photo-1655249493799-9cee4fe983bb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjBoZWFkc2hvdCUyMHByb2ZpbGV8ZW58MHx8fHwxNzc1ODk1ODQwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Avatar 4"
+    }
+  ],
+  "accessibility_and_motion": {
+    "motion": "Use minimal interactions for feedback. hover:bg-slate-900 must explicitly define hover:text-white to ensure contrast. Use transition-all duration-200 for state changes.",
+    "accessibility": "All interactive elements MUST include data-testid. Text contrast ratio > 4.5:1. Chart colors tested for color-blindness."
+  },
+  "instructions_to_main_agent": [
+    "Install and use Chivo font via @fontsource/chivo.",
+    "Install Phosphor icons or lucide-react for data-dense dashboard.",
+    "Set up Tailwind CSS with both light and dark mode variables as defined in colors. Implement a toggle.",
+    "Implement the 'Control Room' grid: a dense 3 or 4 column grid with gap-4 or gap-6.",
+    "Ensure all cards/widgets use 1px subtle borders and flat backgrounds instead of default soft shadows. Use sharp edges or max 4px border radius.",
+    "Build the dashboard with these key sections: Dashboard Overview (KPIs), Account Tracker, Competitor Comparison, Growth Analytics (Line/Area charts), Content Performance, Audience Insights, Leaderboard.",
+    "Use data-testid attributes on all buttons, forms, and chart wrappers.",
+    "Never use placeholder image URLs. Use the provided image_urls for avatars and logos."
+  ]
+}
