@@ -1,34 +1,18 @@
-<p align="center">
-  <img src="https://static.prod-images.emergentagent.com/jobs/29ea7212-7619-4f90-a47f-771c1f12b47f/images/ccfecd1f09fb01ed7559ab7d02cf6349e6bef03fb32bcd2d146cd5a0866db3d4.png" alt="SubTracker Banner" width="100%" />
-</p>
+<p align="center"><img src="assets/banner.svg" width="100%" alt="SubTracker: open source Substack analytics and competitor tracking" /></p>
 
-<h1 align="center">SubTracker</h1>
-<p align="center">
-  <strong>The open-source Substack analytics & competitor intelligence platform</strong>
-</p>
-<p align="center">
-  Paste any Substack URL. Get real data, AI-powered insights, and competitor analysis in seconds.
-</p>
+# SubTracker: Open Source Substack Analytics and Competitor Tracking
 
-<p align="center">
-  <img src="https://img.shields.io/badge/React-19-blue?style=flat-square" alt="React 19" />
-  <img src="https://img.shields.io/badge/FastAPI-0.110-green?style=flat-square" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/MongoDB-7.0-darkgreen?style=flat-square" alt="MongoDB" />
-  <img src="https://img.shields.io/badge/AI-GPT--5.2-orange?style=flat-square" alt="GPT-5.2" />
-  <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="MIT License" />
-</p>
-
----
+Paste any Substack URL to see real post data, AI analysis and similar newsletters side by side. No signup needed.
 
 ## What is SubTracker?
 
-SubTracker is a **fully functional** Substack newsletter analytics tool. No signup required. No data stored permanently. Just paste a URL and get:
+SubTracker is a Substack newsletter analytics tool. Paste a URL and get:
 
-- **Real scraped data** — subscriber counts, post engagement (likes, comments), publishing frequency
-- **AI-powered analysis** — GPT-5.2 categorizes your newsletter, estimates metrics, identifies strengths/weaknesses, and suggests growth strategies
-- **Auto-discovered competitors** — AI suggests top competitors in your niche, which you can add to compare side-by-side
-- **Detailed content analytics** — engagement timelines, word count distributions, free vs. paid content mix
-- **Privacy-first** — all data is browser-session scoped. Nothing persists. Hard reset anytime.
+- **Real scraped data**: subscriber counts, post engagement (likes, comments), publishing frequency
+- **AI-powered analysis**: GPT-5.2 categorizes your newsletter, estimates metrics, identifies strengths/weaknesses, and suggests growth strategies
+- **Auto-discovered competitors**: AI suggests top competitors in your niche, which you can add to compare side-by-side
+- **Detailed content analytics**: engagement timelines, word count distributions, free vs. paid content mix
+- **Privacy-first**: data is separated by browser session, and you can delete all of it at any time.
 
 ---
 
@@ -127,14 +111,13 @@ MongoDB (session-scoped collections)
 
 ```bash
 # Clone the repo
-git clone https://github.com/YOUR_USERNAME/subtracker.git
+git clone https://github.com/sentu1993/subtracker.git
 cd subtracker
 
 # Backend setup
 cd backend
 pip install -r requirements.txt
-cp .env.example .env
-# Edit .env with your MongoDB URL and API keys
+# Create a .env file here (see Environment Variables below)
 
 # Frontend setup
 cd ../frontend
@@ -252,7 +235,7 @@ SubTracker is designed with privacy as a core principle:
 - **Browser-session scoped** - each browser gets isolated data via UUID in localStorage
 - **Hard Reset** - one-click deletion of all data with confirmation dialog
 - **No tracking cookies** - no analytics, no third-party scripts
-- **Ephemeral by design** - data exists only as long as you want it to
+- **You control the data** - it stays in your own MongoDB database until you reset it
 
 ---
 
@@ -278,10 +261,14 @@ Contributions are welcome! Here's how:
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. 
 
 ---
 
 <p align="center">
   Built with <a href="https://emergent.sh">Emergent</a>
 </p>
+
+## About the author
+
+Built by [Souptik Guha Roy](https://github.com/sentu1993), AI engineer and technical virtual assistant. See more work at [souptik.site](https://souptik.site).
